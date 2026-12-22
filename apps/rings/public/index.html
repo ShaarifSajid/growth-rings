@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Growth Rings for Hevy</title>
+<meta name="description" content="A tree that grows when you train and droops when you stop, drawn from your Hevy workouts.">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Growth Rings</h1>
+  <p id="who"></p>
+  <div class="actions"><button id="unit" class="quiet" type="button"></button><a id="connect" class="button" href="/auth/login" hidden>Connect Hevy</a><button id="leave" class="quiet" type="button" hidden>Disconnect</button></div>
+</header>
+<p id="notice" role="status" hidden></p>
+<main id="game">
+  <section id="scene" aria-label="Your tree">
+    <p id="bubble" aria-live="polite"></p>
+    <div id="tree"></div>
+    <div id="controls">
+      <button id="play" type="button">Watch it grow</button>
+      <label for="age"><span id="agelabel"></span><input id="age" type="range" min="0"></label>
+      <button id="now" class="quiet" type="button" hidden>Back to today</button>
+    </div>
+  </section>
+  <aside id="panel"></aside>
+</main>
+<section id="visitors"><div class="wrap"><div class="head"><h2>Who lives here</h2><p id="count"></p></div><div id="guests"></div></div></section>
+<section id="inside"><div class="wrap">
+  <div><h2>Inside the trunk</h2><p class="sub">Your whole lifting history, from the first week at the centre to the latest at the bark.</p><canvas id="c" role="img"></canvas><button id="poster" type="button" class="quiet">Save poster</button></div>
+  <div><div id="week" aria-live="polite"></div><div id="findings"></div></div>
+</div></section>
+<section id="how"><div class="wrap">
+  <h2>How it works</h2>
+  <div>
+    <p><b>Growth is permanent</b>Every working set takes the tree towards its next stage, from Seedling to Ancient. Skipping weeks never shrinks it.</p>
+    <p><b>Health goes up and down</b>Hitting your weekly goal restores it. A week with no lifting costs the most, and leaves fall. The tree can never die.</p>
+    <p><b>Rest days are free</b>Streaks count weeks, not days, and each streak week grows a flower, up to twelve. Four goal weeks in a row fill a rain barrel, which covers one bad week. You can hold two.</p>
+    <p><b>Branches are muscle groups</b>A bigger branch got more of your last eight weeks. Leaves turn yellow after two weeks without training it, then brown, and are gone after five.</p>
+    <p><b>Quests grow apples</b>The three quests are set from your own recent weeks. One always feeds the muscle group you have trained least. The tree shows up to eight apples.</p>
+    <p><b>Rings are weeks</b>More sets make a thicker, darker ring, and the trunk bulges towards the muscles you train most. A dark band is a break of three weeks or more.</p>
+    <p><b>Red drops are records</b>They use an estimated one-rep max for weights, a guide and not a tested max. A lift needs five earlier workouts before its records count.</p>
+    <p><b>What counts</b>Working sets of lifting and bodyweight exercises. Warm-up sets, cardio and stretching are left out.</p>
+  </div>
+</div></section>
+<footer><p>Growth Rings is an independent companion for Hevy, not made or endorsed by Hevy. It only reads your workouts. <a href="/privacy">Privacy</a></p></footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

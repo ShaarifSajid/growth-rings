@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: growth-rings
+    runtime: node
+    plan: free
+    buildCommand: "true"
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: SESSION_SECRET
+        generateValue: true
+# Add HEVY_CLIENT_ID and HEVY_CLIENT_SECRET in Render's Environment tab, never here.

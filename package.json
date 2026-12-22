@@ -1,0 +1,10 @@
+{
+  "name": "growth-rings",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node apps/rings/server.js",
+    "test": "node --test test/"
+  }
+}
