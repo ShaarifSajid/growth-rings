@@ -8,13 +8,24 @@
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-view="loading">
 <header>
   <h1>Growth Rings</h1>
   <p id="who"></p>
   <div class="actions"><button id="unit" class="quiet" type="button"></button><a id="connect" class="button" href="/auth/login" hidden>Connect Hevy</a><button id="leave" class="quiet" type="button" hidden>Disconnect</button></div>
 </header>
 <p id="notice" role="status" hidden></p>
+<p id="loading" role="status">Fetching your workouts. A long history can take a moment.</p>
+<section id="welcome">
+  <div>
+    <h2>Grow a tree by training</h2>
+    <p>Growth Rings turns your Hevy workouts into a living tree. It grows when you train and droops when you stop, and every branch is a muscle group.</p>
+    <p class="go"><a id="start" class="button" href="/auth/login">Connect Hevy</a><a class="button quiet" href="/?demo">See an example</a></p>
+    <p class="fine">Read-only: it can never change anything in Hevy. Your workouts are never saved to a database. <a href="/privacy">Privacy</a></p>
+  </div>
+  <div id="hero" aria-hidden="true" inert></div>
+</section>
+<p id="example"><b>This is an example.</b> The lifter and the workouts are made up. <a href="/">Back to start</a></p>
 <main id="game">
   <section id="scene" aria-label="Your tree">
     <p id="bubble" aria-live="polite"></p>

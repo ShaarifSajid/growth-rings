@@ -2,7 +2,7 @@ import { loadTraining, store, disconnect, defaultUnit, download } from '/core/sh
 import { esc, DAY } from '/core/train.js';
 import { buildRings, findings, totals, weekAt, SECTORS } from './rings.js';
 import { drawTrunk, drawLabels } from './draw.js';
-import { live, usualGoal, mood, speech, VISITORS } from './life.js';
+import { live, stageOf, usualGoal, mood, speech, VISITORS } from './life.js';
 import { treeSVG, guestSVG, dryness, FEEL } from './tree.js';
 
 const $ = id => document.getElementById(id);
@@ -105,14 +105,21 @@ $('poster').onclick = async () => {
 };
 $('unit').onclick = () => { unit = unit === 'lb' ? 'kg' : 'lb'; keep(); load(); all(); };
 $('leave').onclick = () => { box.drop(); disconnect(); };
-$('who').textContent = T.live ? `${T.user}'s tree` : 'Showing a sample lifter';
-$('connect').hidden = T.live || !T.me.canConnect; $('leave').hidden = !T.live || T.me.local;
+$('who').textContent = T.live ? `${T.user}'s tree` : '';
+$('connect').hidden = T.live || !T.me.canConnect; $('start').hidden = !T.me.canConnect; $('leave').hidden = !T.me.connected || T.me.local || T.example;
 if (T.notice) { $('notice').textContent = T.notice; $('notice').hidden = false; }
 function all() { const t = totals(R); c.setAttribute('aria-label', `Tree trunk with ${t.weeks} rings, one per week. ${found.map(f => f.title).join('. ')}.`); $('unit').textContent = unit === 'lb' ? 'Show kg' : 'Show lb'; showWeek(); showFindings(); draw(); }
-load();
-// Greet new growth since the last visit.
-const grown = S[last].sets - (saved.sets ?? S[last].sets), stageUp = saved.stage !== undefined && S[last].stage.n > saved.stage;
-if (grown > 0) { said = stageUp ? `I have reached a new stage: ${S[last].stage.name}! Thank you for the ${grown} new set${grown > 1 ? 's' : ''}.` : `${grown} new set${grown > 1 ? 's' : ''} since your last visit. I can feel it.`; $('scene').classList.add('pop'); }
-saved.sets = S[last].sets; saved.stage = S[last].stage.n; keep();
-all(); said = null;
-const ro = new ResizeObserver(() => drawRings()); ro.observe($('inside'));
+// Signed out, people see what this is before they see anyone's numbers. The sample only appears when asked for.
+const view = T.live ? 'tree' : T.example ? 'example' : 'welcome';
+document.body.dataset.view = view;
+if (view === 'welcome') {
+  $('hero').innerHTML = treeSVG({ stage: stageOf(3600), sets: 3600, health: 100, dry: [0, 0, 0, 0, 0, 0], share: [.18, .17, .14, .18, .17, .16], best: 12, streak: 8, barrels: 1, fruit: 7, healed: true, workouts: 200 });
+} else {
+  load();
+  // Greet new growth since the last visit.
+  const grown = S[last].sets - (saved.sets ?? S[last].sets), stageUp = saved.stage !== undefined && S[last].stage.n > saved.stage;
+  if (grown > 0) { said = stageUp ? `I have reached a new stage: ${S[last].stage.name}! Thank you for the ${grown} new set${grown > 1 ? 's' : ''}.` : `${grown} new set${grown > 1 ? 's' : ''} since your last visit. I can feel it.`; $('scene').classList.add('pop'); }
+  saved.sets = S[last].sets; saved.stage = S[last].stage.n; keep();
+  all(); said = null;
+  const ro = new ResizeObserver(() => drawRings()); ro.observe($('inside'));
+}

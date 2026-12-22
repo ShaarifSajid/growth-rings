@@ -42,3 +42,13 @@ footer{background:var(--deep);color:#b9cbb4;padding:20px max(20px,4vw);font-size
 @media(max-width:560px){.lab{transform:scale(1.6);transform-box:fill-box;transform-origin:center}}
 .blink{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}@keyframes blink{0%,94%,100%{transform:none}97%{transform:scaleY(.08)}}
 @media(prefers-reduced-motion:reduce){.blink{animation:none}}
+
+[data-view=loading]>:not(header):not(#loading),[data-view=loading] .actions,[data-view=welcome] :is(#game,#visitors,#inside,#unit,#connect,#who),body:not([data-view=welcome]) #welcome,body:not([data-view=loading]) #loading,body:not([data-view=example]) #example{display:none}
+#loading{padding:18vh 20px;text-align:center;font-size:20px;font-weight:700}
+#welcome{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:28px 52px;align-items:center;max-width:1320px;margin:0 auto;padding:10px max(20px,4vw) 48px}
+#welcome h2{font-size:clamp(38px,5.2vw,64px);line-height:1.02;text-wrap:balance}#welcome p{font-size:20px;margin-top:18px;max-width:34ch}
+#welcome .go{display:flex;flex-wrap:wrap;gap:14px;max-width:none;margin-top:26px}#welcome .go a{min-height:56px;font-size:18px;padding:0 26px}#welcome .fine{font-size:15px;color:var(--soft);max-width:44ch}#welcome a:not(.button),#example a{color:inherit}
+#hero svg{display:block;width:100%;height:auto;border-radius:26px}
+#example{margin:0 max(20px,4vw) 16px;padding:12px 16px;background:#fff3b8;border-radius:14px}
+@media(max-width:900px){#welcome{grid-template-columns:minmax(0,1fr);padding-bottom:32px}#welcome p{font-size:18px}}
+@media(max-width:560px){#welcome .go a{flex:1 1 100%}}

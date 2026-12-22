@@ -14,7 +14,7 @@ Needs Node 20 or newer. There is nothing to install.
     npm start     # http://localhost:4102
     npm test
 
-Without any setup it opens with a sample lifter.
+Without any setup you can look around with a made-up lifter at `/?demo`.
 
 ## Connect Hevy
 

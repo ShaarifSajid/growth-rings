@@ -5,18 +5,18 @@ import { demoData } from './demo.js';
 export async function loadTraining() {
   const q = new URLSearchParams(location.search);
   const me = await fetch('/api/me').then(r => r.json()).catch(() => ({ connected: false, canConnect: false }));
-  let notice = q.has('declined') ? 'You declined on Hevy, so here is the sample lifter.' : q.has('failed') ? 'Hevy sign-in did not finish. Please try again.' : q.has('unconfigured') ? 'Connecting is not set up on this copy yet.' : '';
+  let notice = q.has('declined') ? 'You chose not to connect. You can change your mind any time.' : q.has('failed') ? 'Hevy sign-in did not finish. Please try again.' : q.has('unconfigured') ? 'Connecting is not set up on this copy yet.' : '';
   if (me.connected && !q.has('demo')) {
     const r = await fetch('/api/training').catch(() => null);
     const body = r && await r.json().catch(() => null);
     if (r?.ok && body) {
       const sessions = normalise(body);
       if (sessions.length) return { live: true, me, user: body.user, sessions, notice };
-      notice = 'Your Hevy account has no logged sets yet, so here is the sample lifter.';
-    } else notice = `${body?.error || 'We could not reach the server'}. Showing the sample lifter.`;
+      notice = 'Your Hevy account has no logged sets yet. Log a workout, then come back to plant your tree.';
+    } else notice = `We could not load your workouts: ${(body?.error || 'the server did not answer').replace(/\.$/, '')}. Please try again.`;
   }
   const d = demoData();
-  return { live: false, me, user: d.user, sessions: normalise(d), notice };
+  return { live: false, example: q.has('demo'), me, user: d.user, sessions: normalise(d), notice };
 }
 export function store(app, who) {
   const key = `${app}:${who}`;
