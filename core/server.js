@@ -30,7 +30,7 @@ export function createApp({ name, publicDir, env = {}, port = 4100, hevyHosts = 
   const hevy = makeHevy({ clientId: env.HEVY_CLIENT_ID, clientSecret: env.HEVY_CLIENT_SECRET, redirectUri: `${base}/oauth/callback`, ...hevyHosts });
 
   // Short memory-only cache, so a page reload does not refetch years of workouts.
-  const cache = new Map();
+  const cache = new Map(), pending = new Map();
   const sweep = setInterval(() => { for (const [k, v] of cache) if (v.until < Date.now()) cache.delete(k); }, 60000);
   sweep.unref();
 
@@ -59,9 +59,16 @@ export function createApp({ name, publicDir, env = {}, port = 4100, hevyHosts = 
       const info = await hevy.userInfo(headers);
       user = (info.data || info).name || 'You';
     }
-    const data = { user, ...(await hevy.training(headers)) };
-    cache.set(key, { data, until: Date.now() + CACHE_MS });
-    json(res, 200, data);
+    // Everyone shares one Hevy rate limit, so tabs opened together share one fetch.
+    if (!pending.has(key)) {
+      const p = hevy.training(headers).then(d => {
+        const data = { user, ...d };
+        if (pending.get(key) === p) cache.set(key, { data, until: Date.now() + CACHE_MS }); // not if they disconnected meanwhile
+        return data;
+      }).finally(() => { if (pending.get(key) === p) pending.delete(key); });
+      pending.set(key, p);
+    }
+    json(res, 200, await pending.get(key));
   }
 
   async function callback(url, req, res) {
@@ -72,7 +79,7 @@ export function createApp({ name, publicDir, env = {}, port = 4100, hevyHosts = 
     if (!code || !expected.length || expected.length !== got.length || !timingSafeEqual(expected, got)) return redirect(res, '/?failed=1');
     try {
       const t = await hevy.exchange(code);
-      sessions.write(res, { uid: t.user_id, name: t.username, access: t.access_token, refresh: t.refresh_token, exp: t.expires_at });
+      sessions.write(res, { uid: t.user_id || randomBytes(16).toString('hex'), name: t.username, access: t.access_token, refresh: t.refresh_token, exp: t.expires_at });
       redirect(res, '/');
     } catch { redirect(res, '/?failed=1'); }
   }
@@ -82,7 +89,7 @@ export function createApp({ name, publicDir, env = {}, port = 4100, hevyHosts = 
     if (!path.startsWith(normalize(root.endsWith(sep) ? root : root + sep))) return json(res, 404, { error: 'Not found' });
     try {
       let body = await readFile(path);
-      if (path.endsWith('.html')) body = body.toString('utf8').replaceAll('{{name}}', name);
+      if (path.endsWith('.html')) body = body.toString('utf8').replaceAll('{{name}}', name).replaceAll('{{url}}', base);
       res.writeHead(200, { 'Content-Type': MIME[extname(path)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
       res.end(body);
     } catch { json(res, 404, { error: 'Not found' }); }
@@ -93,8 +100,9 @@ export function createApp({ name, publicDir, env = {}, port = 4100, hevyHosts = 
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
     try {
-      const url = new URL(req.url, base);
-      const at = `${req.method} ${url.pathname}`;
+      let url, path;
+      try { url = new URL(req.url, base); path = decodeURIComponent(url.pathname); } catch { return json(res, 400, { error: 'Bad address' }); }
+      const method = req.method === 'HEAD' ? 'GET' : req.method, at = `${method} ${url.pathname}`;
       if (at === 'GET /healthz') return json(res, 200, { ok: true });
       if (at === 'GET /api/me') {
         const s = localKey ? { name: 'You' } : sessions.read(req);
@@ -110,12 +118,11 @@ export function createApp({ name, publicDir, env = {}, port = 4100, hevyHosts = 
       if (at === 'GET /oauth/callback') return await callback(url, req, res);
       if (at === 'POST /auth/logout') {
         const s = sessions.read(req);
-        if (s) cache.delete(s.uid);
+        if (s) { cache.delete(s.uid); pending.delete(s.uid); }
         sessions.clear(res);
         return json(res, 200, { ok: true });
       }
-      if (req.method !== 'GET') return json(res, 405, { error: 'Method not allowed' });
-      const path = decodeURIComponent(url.pathname);
+      if (method !== 'GET') return json(res, 405, { error: 'Method not allowed' });
       if (path === '/privacy') return await file(CORE, 'privacy.html', res);
       if (path.startsWith('/core/')) return await file(CORE, path.slice(6), res);
       return await file(publicDir, path === '/' ? 'index.html' : path.slice(1), res);

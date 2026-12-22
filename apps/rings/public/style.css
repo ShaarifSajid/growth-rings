@@ -52,3 +52,5 @@ footer{background:var(--deep);color:#b9cbb4;padding:20px max(20px,4vw);font-size
 #example{margin:0 max(20px,4vw) 16px;padding:12px 16px;background:#fff3b8;border-radius:14px}
 @media(max-width:900px){#welcome{grid-template-columns:minmax(0,1fr);padding-bottom:32px}#welcome p{font-size:18px}}
 @media(max-width:560px){#welcome .go a{flex:1 1 100%}}
+button:disabled{opacity:.6;cursor:default}
+[data-view=loading]>noscript{display:block!important}

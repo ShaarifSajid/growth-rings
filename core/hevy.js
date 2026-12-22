@@ -38,8 +38,9 @@ export function makeHevy({ clientId, clientSecret, redirectUri, web = 'https://h
       try { r = await fetch(api + path, { headers, signal: AbortSignal.timeout(20000) }); }
       catch { if (attempt < 1) { await sleep(400); continue; } throw new HevyError(502, 'Hevy did not respond'); }
       if (r.ok) return r.json();
+      if (r.status === 404) return {}; // a page past the end, or an account with nothing in it
       if (r.status >= 500 && attempt < 1) { await sleep(400); continue; }
-      if (r.status === 429) throw new HevyError(429, 'Hevy is rate limiting us. Try again in five minutes');
+      if (r.status === 429) throw new HevyError(429, 'A lot of trees are being planted right now. Try again in five minutes');
       if (r.status === 401 || r.status === 403) throw new HevyError(401, 'Your Hevy connection has ended. Connect again');
       throw new HevyError(502, `Hevy answered with an error (${r.status})`);
     }
@@ -69,7 +70,8 @@ export function makeHevy({ clientId, clientSecret, redirectUri, web = 'https://h
         pages('/v1/exercise_templates', 'exercise_templates', 100, headers),
       ]);
       const used = new Set();
-      const slim = workouts.map(w => ({
+      // A workout saved while we page through can push another onto two pages.
+      const slim = [...new Map(workouts.map(w => [w.id, w])).values()].map(w => ({
         id: w.id, title: w.title, start_time: w.start_time, end_time: w.end_time,
         exercises: (w.exercises || []).map(e => {
           used.add(e.exercise_template_id);

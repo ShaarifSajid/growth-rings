@@ -1,5 +1,5 @@
 // Turns a training log into a tree trunk. Pure maths, no drawing.
-import { weekStart, addWeeks, weeksBetween, shortName, setText } from '/core/train.js';
+import { weekStart, addWeeks, weeksBetween, lifting, shortName, setText } from '/core/train.js';
 
 // Clockwise from the top.
 export const SECTORS = ['shoulders', 'chest', 'core', 'legs', 'arms', 'back'];
@@ -10,6 +10,7 @@ const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
 const median = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
 export function buildRings(sessions, now, unit = 'kg') {
+  sessions = lifting(sessions, now);
   const start = weekStart(sessions[0].t), n = weeksBetween(start, weekStart(now)) + 1;
   const weeks = Array.from({ length: n }, (_, i) => ({ i, t: addWeeks(start, i), sessions: 0, sets: 0, by: [0, 0, 0, 0, 0, 0], records: [], scar: false }));
   const best = new Map(), lifts = new Map();
@@ -24,7 +25,7 @@ export function buildRings(sessions, now, unit = 'kg') {
       w.sets += e.sets.length;
       if (k >= 0) w.by[k] += e.sets.length; else w.by = w.by.map(v => v + e.sets.length / 6);
       const b = best.get(e.id) || { mark: 0, count: 0 };
-      if (b.count >= 5 && e.mark > b.mark * 1.0001 && k >= 0) {
+      if (b.count >= 5 && b.mark && e.mark > b.mark * 1.0001 && k >= 0) {
         const r = { name: shortName(e.title), text: setText(e.type, e.top, unit), k, id: e.id };
         const j = w.records.findIndex(x => x.id === e.id);
         if (j >= 0) w.records[j] = r; else w.records.push(r);
@@ -35,11 +36,14 @@ export function buildRings(sessions, now, unit = 'kg') {
     }
     if (trained) w.sessions++;
   }
+  // Six sixths should make one whole set.
+  for (const w of weeks) w.by = w.by.map(v => Math.round(v * 1e6) / 1e6);
   const scars = [];
   for (let i = 0; i < n;) {
     if (weeks[i].sessions) { i++; continue; }
     let j = i; while (j < n && !weeks[j].sessions) j++;
-    if (j - i >= SCAR) { scars.push({ from: i, to: j, open: j === n }); for (let k = i; k < j; k++) weeks[k].scar = true; }
+    // The current week is not over, so it cannot be a missed one yet.
+    if (j - i - (j === n) >= SCAR) { scars.push({ from: i, to: j, open: j === n }); for (let k = i; k < j; k++) weeks[k].scar = true; }
     i = j;
   }
   return { start, weeks, scars, lifts, radius: contours(weeks) };
@@ -96,9 +100,9 @@ export function recovery(R, scar) {
 export function findings(R) {
   const out = [], W = R.weeks, total = SECTORS.map((_, k) => W.reduce((a, w) => a + w.by[k], 0)), all = total.reduce((a, b) => a + b, 0);
   const month = i => new Date(W[i].t).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-  const worst = [...R.scars].sort((a, b) => (b.to - b.from) - (a.to - a.from))[0];
+  const away = s => s.to - s.from - s.open, worst = [...R.scars].sort((a, b) => away(b) - away(a))[0];
   if (worst) {
-    const len = worst.to - worst.from, rec = recovery(R, worst);
+    const len = away(worst), rec = recovery(R, worst);
     out.push({ key: 'scar', title: worst.open ? `You are ${len} weeks into a break` : `Your longest break was ${len} weeks`, focus: [worst.from, worst.to - 1],
       text: `${worst.open ? 'It started' : 'You stopped'} in ${month(worst.from)}.${!rec ? '' : rec.weeks === null ? ` Most of the ${rec.lifts} lifts you came back to have not returned to their old level yet.` : ` Your typical lift was back near its old level in week ${Math.ceil(rec.weeks)} of training again${rec.missing ? `, though ${rec.missing} of ${rec.lifts} never got there` : ''}.`}`,
       act: rec?.weeks ? `After your next break, give yourself about ${Math.ceil(rec.weeks)} week${Math.ceil(rec.weeks) > 1 ? 's' : ''} before you chase records.` : '' });
@@ -121,7 +125,7 @@ export function findings(R) {
   }
   if (W.length >= 65) {
     const y = W.slice(-53, -1), p = W.slice(Math.max(0, W.length - 105), -53), a = mean(y.map(w => w.sets)), b = mean(p.map(w => w.sets)), d = b ? a / b - 1 : 0;
-    if (p.length >= 12) out.push({ key: 'year', title: Math.abs(d) < .05 ? 'You trained as much as the year before' : d > 0 ? `You trained ${Math.round(d * 100)}% more this past year` : `You trained ${Math.round(-d * 100)}% less this past year`, focus: [W.length - 53, W.length - 2],
+    if (p.length >= 12 && b) out.push({ key: 'year', title: Math.abs(d) < .05 ? 'You trained as much as the year before' : d > 0 ? `You trained ${Math.round(d * 100)}% more this past year` : `You trained ${Math.round(-d * 100)}% less this past year`, focus: [W.length - 53, W.length - 2],
       text: `${a.toFixed(1)} sets a week over the last 52 weeks, against ${b.toFixed(1)} ${p.length < 52 ? `in the ${p.length} weeks` : 'in the year'} before.`, act: '' });
   }
   return out;

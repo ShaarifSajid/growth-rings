@@ -14,12 +14,12 @@ export const usualGoal = R => clamp(median(R.weeks.slice(-13, -1).filter(w => w.
 export function quests(R, i, goal) {
   const before = R.weeks.slice(Math.max(0, i - 8), i), w = R.weeks[i];
   const by = SECTORS.map((_, k) => before.reduce((n, x) => n + x.by[k], 0)), k = by.indexOf(Math.min(...by));
-  const usual = Math.max(6, median(before.filter(x => x.sets).map(x => x.sets)));
+  const typical = median(before.filter(x => x.sets).map(x => x.sets)), usual = Math.max(6, typical);
   const need = clamp(Math.round(usual / 18) * 3, 3, 6);
   return [
     { key: 'goal', text: `Train ${goal} time${goal > 1 ? 's' : ''}`, have: w.sessions, need: goal },
     { key: 'branch', text: `Feed the ${SECTORS[k]} branch: ${need} sets`, have: Math.floor(w.by[k]), need, sector: k },
-    { key: 'sets', text: `Reach your usual ${usual} sets`, have: w.sets, need: usual },
+    { key: 'sets', text: typical < 6 ? `Log ${usual} sets` : `Reach your usual ${usual} sets`, have: w.sets, need: usual },
   ].map(q => ({ ...q, done: q.have >= q.need }));
 }
 
@@ -80,8 +80,9 @@ export function speech(s, days) {
   if (!s.open) return { met: 'Goal met. I felt that in my roots.', barrel: 'Short week, but the rain barrel covered us.', short: 'You showed up, but we missed the goal.', missed: 'No lifting this week. I dropped some leaves about it.' }[s.event];
   if (s.ripe) return 'All three quests done. I made you an apple.';
   if (s.met) return 'Goal met! Rest now. Growing happens while you sleep.';
-  if (s.done === 0 && s.health < 30) return `${days} days without a workout. I am not dead, just dramatic. Hit your goal and I will perk up.`;
+  if (s.done === 0 && days > 7 && s.health < 30) return `${days} days without a workout. I am not dead, just dramatic. Hit your goal and I will perk up.`;
   if (s.done === 0 && days > 7) return `${days} days without a workout. My leaves are starting to notice.`;
+  if (s.done === 0 && s.health < 30) return `I am still a bit droopy. ${left} workout${one ? '' : 's'} this week will help.`;
   if (s.done === 0) return `New week, fresh soil. ${left} workout${one ? '' : 's'} to go.`;
   return one ? 'One more workout and this week is ours.' : `Good start. ${left} more this week.`;
 }

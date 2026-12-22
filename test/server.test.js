@@ -18,7 +18,7 @@ async function world(t, { expires = 3600, env = {} } = {}) {
       if (p.get('grant_type') === 'refresh_token') { if (!f.live.delete(p.get('refresh_token'))) return send(400, {}); }
       else if (p.get('code') !== 'good') return send(400, {});
       const k = f.tokens, a = `a${k}${f.big}`, r = `r${k}${f.big}`; f.live.add(r); f.access.add(a);
-      return send(200, { access_token: a, refresh_token: r, expires_in: p.get('grant_type') === 'refresh_token' ? 3600 : expires, ...(p.get('code') ? { user_id: 'u1', username: 'jane' } : {}) });
+      return send(200, { access_token: a, refresh_token: r, expires_in: p.get('grant_type') === 'refresh_token' ? 3600 : expires, ...(p.get('code') ? { user_id: f.noId ? undefined : 'u1', username: 'jane' } : {}) });
     }
     if (f.status !== 200) return send(f.status, {});
     if (!f.access.has((req.headers.authorization || '').slice(7)) && req.headers['api-key'] !== 'mine') return send(401, {});
@@ -95,4 +95,29 @@ test('files outside the public folders are not served', async t => {
   const { go } = await world(t);
   for (const p of ['/..%2fserver.js', '/core/..%2fserver.js', '/%2e%2e%2f%2e%2e%2f%2e%2e%2fpackage.json']) assert.equal((await go(p)).status, 404, p);
   assert.equal((await go('/')).status, 200); assert.match(await (await go('/privacy')).text(), /Test App and your data/);
+});
+
+test('an account with nothing logged is empty, not an error', async t => {
+  const { f, login, go } = await world(t);
+  await login(); f.status = 404;
+  const r = await go('/api/training'); assert.equal(r.status, 200); assert.deepEqual((await r.json()).workouts, []);
+});
+test('two tabs opened together fetch from Hevy once', async t => {
+  const { f, login, jar, at } = await world(t);
+  await login(); const before = f.seen.length, cookie = [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
+  const get = () => fetch(at + '/api/training', { headers: { cookie } });
+  assert.deepEqual((await Promise.all([get(), get(), get()])).map(r => r.status), [200, 200, 200]);
+  assert.equal(f.seen.length - before, 8, 'seven workout pages and one of exercises');
+});
+test('two people never share data when Hevy leaves out the user id', async t => {
+  const { f, login, go } = await world(t);
+  f.noId = true;
+  await login(); await go('/api/training'); const n = f.seen.length;
+  await login(); await go('/api/training');
+  assert.ok(f.seen.length > n + 1, 'the second sign-in must not be served from the first one');
+});
+test('odd addresses and link checkers get sensible answers', async t => {
+  const { at } = await world(t);
+  assert.equal((await fetch(at + '/%')).status, 400);
+  assert.equal((await fetch(at + '/', { method: 'HEAD' })).status, 200);
 });

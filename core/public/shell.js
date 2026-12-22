@@ -1,19 +1,26 @@
 // Loads either the connected lifter or the sample one, and remembers choices in this browser.
-import { normalise } from './train.js';
+import { normalise, lifting } from './train.js';
 import { demoData } from './demo.js';
 
-export async function loadTraining() {
+// onFetch runs once we know there is a real account to read.
+export async function loadTraining(onFetch = () => {}) {
   const q = new URLSearchParams(location.search);
-  const me = await fetch('/api/me').then(r => r.json()).catch(() => ({ connected: false, canConnect: false }));
-  let notice = q.has('declined') ? 'You chose not to connect. You can change your mind any time.' : q.has('failed') ? 'Hevy sign-in did not finish. Please try again.' : q.has('unconfigured') ? 'Connecting is not set up on this copy yet.' : '';
+  const me = await fetch('/api/me').then(r => r.json()).catch(() => null) || { connected: false, canConnect: true, offline: true };
+  let notice = q.has('declined') ? 'You chose not to connect. You can change your mind any time.' : q.has('failed') ? 'Hevy sign-in did not finish. Please try again.' : q.has('unconfigured') ? 'Connecting is not set up on this copy yet.' : me.offline ? 'We could not reach the server. Check your connection and reload.' : '';
+  // Said once: a reload or a bookmark should not repeat it.
+  if (notice && !me.offline) history.replaceState(null, '', location.pathname);
   if (me.connected && !q.has('demo')) {
+    onFetch();
     const r = await fetch('/api/training').catch(() => null);
     const body = r && await r.json().catch(() => null);
     if (r?.ok && body) {
-      const sessions = normalise(body);
+      const sessions = lifting(normalise(body), Date.now());
       if (sessions.length) return { live: true, me, user: body.user, sessions, notice };
-      notice = 'Your Hevy account has no logged sets yet. Log a workout, then come back to plant your tree.';
-    } else notice = `We could not load your workouts: ${(body?.error || 'the server did not answer').replace(/\.$/, '')}. Please try again.`;
+      notice = 'Your Hevy account has no lifting logged yet. Log a workout, then come back to plant your tree.';
+    } else {
+      if (r?.status === 401) me.connected = false;
+      notice = `${body?.error || 'The server did not answer. Try again in a minute'}.`;
+    }
   }
   const d = demoData();
   return { live: false, example: q.has('demo'), me, user: d.user, sessions: normalise(d), notice };

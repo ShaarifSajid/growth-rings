@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Growth Rings for Hevy</title>
 <meta name="description" content="A tree that grows when you train and droops when you stop, drawn from your Hevy workouts.">
+<meta name="theme-color" content="#bfe8f7">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Growth Rings for Hevy">
+<meta property="og:description" content="Grow a tree by training. It thrives when you lift and droops when you stop.">
+<meta property="og:url" content="{{url}}/">
+<meta property="og:image" content="{{url}}/preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A smiling cartoon tree with a branch for each muscle group">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -15,7 +24,8 @@
   <div class="actions"><button id="unit" class="quiet" type="button"></button><a id="connect" class="button" href="/auth/login" hidden>Connect Hevy</a><button id="leave" class="quiet" type="button" hidden>Disconnect</button></div>
 </header>
 <p id="notice" role="status" hidden></p>
-<p id="loading" role="status">Fetching your workouts. A long history can take a moment.</p>
+<p id="loading" role="status">One moment.</p>
+<noscript><p style="padding:0 20px 40px;text-align:center">Growth Rings draws your tree in the browser, so it needs JavaScript turned on.</p><style>#loading{display:none}</style></noscript>
 <section id="welcome">
   <div>
     <h2>Grow a tree by training</h2>
@@ -34,6 +44,7 @@
       <button id="play" type="button">Watch it grow</button>
       <label for="age"><span id="agelabel"></span><input id="age" type="range" min="0"></label>
       <button id="now" class="quiet" type="button" hidden>Back to today</button>
+      <button id="share" class="quiet" type="button">Share picture</button>
     </div>
   </section>
   <aside id="panel"></aside>
@@ -52,8 +63,8 @@
     <p><b>Branches are muscle groups</b>A bigger branch got more of your last eight weeks. Leaves turn yellow after two weeks without training it, then brown, and are gone after five.</p>
     <p><b>Quests grow apples</b>The three quests are set from your own recent weeks. One always feeds the muscle group you have trained least. The tree shows up to eight apples.</p>
     <p><b>Rings are weeks</b>More sets make a thicker, darker ring, and the trunk bulges towards the muscles you train most. A dark band is a break of three weeks or more.</p>
-    <p><b>Red drops are records</b>They use an estimated one-rep max for weights, a guide and not a tested max. A lift needs five earlier workouts before its records count.</p>
-    <p><b>What counts</b>Working sets of lifting and bodyweight exercises. Warm-up sets, cardio and stretching are left out.</p>
+    <p><b>Red drops are records</b>They use an estimated one-rep max for weights, a guide and not a tested max. A lift needs five earlier workouts before its records count. Pull-ups and similar assume you weigh 75 kg (165 lb), because the app never reads your weight.</p>
+    <p><b>What counts</b>Working sets of lifting and bodyweight exercises. If Hevy has no muscle group for one, its sets are spread over every branch. Warm-up sets, cardio and stretching are left out.</p>
   </div>
 </div></section>
 <footer><p>Growth Rings is an independent companion for Hevy, not made or endorsed by Hevy. It only reads your workouts. <a href="/privacy">Privacy</a></p></footer>
